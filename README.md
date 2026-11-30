@@ -5,8 +5,7 @@ Template
 #include <chrono>
 #include <iomanip>
 #include <iostream>
-#include <random>
-#include <string>
+#include <gmpxx.h>
 using namespace std;
 
 // takes desired digits as input
@@ -23,6 +22,6 @@ int main(int argc, char* argv[]) {
 
     auto end = chrono::steady_clock::now();
 
-    cout << fixed << pi << '\n';
+    cout << fixed << setprecision(digits) << pi << '\n';
     cerr << "Seconds: " << chrono::duration<double>(end-start).count() << '\n';
 }
