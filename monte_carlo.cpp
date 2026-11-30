@@ -2,7 +2,7 @@
 #include <iomanip>
 #include <iostream>
 #include <random>
-#include <gmpxx.h>
+#include <string>
 using namespace std;
 
 // takes number of samples as input
@@ -18,16 +18,16 @@ int main(int argc, char* argv[]) {
     auto start = chrono::steady_clock::now();
 
     for (unsigned long long i = 0; i < samples; i++) {
-        double x = random(generator); // generates 2 random (x,y) in [0,1]^2
-        double y = random(generator);
+        double x = random(generator); // generates random x in [0,1]
+        double y = random(generator); // generates random y in [0,1]
         if (x * x + y * y <= 1.0) {
             inside_circle++; // points inside quarter-circle (points s.t. x^2 + y^2 <= 1)
         }
     }
 
+    double pi = 4.0 * inside_circle / samples; // double is sufficient for this algorithm
     auto end = chrono::steady_clock::now();
-    mpf_class pi = 4.0 * inside_circle / samples; // could also define with double
 
-    cout << setprecision(15) << pi << '\n';
+    cout << setprecision(15) << pi << '\n'; // setprecision(15) since pi is double instead of fixed
     cerr << "Seconds: " << chrono::duration<double>(end-start).count() << '\n';
 }
