@@ -28,6 +28,6 @@ int main(int argc, char* argv[]) {
 
     auto end = chrono::steady_clock::now();
 
-    cout << fixed << pi << '\n';
+    cout << fixed << setprecision(digits) << pi << '\n';
     cerr << "Seconds: " << chrono::duration<double>(end-start).count() << '\n';
 }
