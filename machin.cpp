@@ -12,7 +12,7 @@ mpf_class arctan_reciprocal_leibniz(unsigned long denominator, const mpf_class t
     mpf_class term = mpf_class(1) / denominator; // initial term for recursive succesive term computation
 
     unsigned long i = 0;
-    while (term > tolerance) {
+    while (abs(term) > tolerance) {
         sum += term;
         mpf_class k(i);
         term *= -(2 * k + 1);
