@@ -18,7 +18,7 @@ int main(int argc, char* argv[]) {
     // Ramanujan: 1/pi = 2 * sqrt(2) / 9801 * SUM
     mpf_class sum = 1103; // first term 1103
     mpf_class fraction = 1; // stores (4k)! / ((k!)^4 * 396^(4k))
-    const mpf_class base = mpf_class(396) * 396 * 396 * 396; // never changes
+    const mpf_class base("24591257856"); // never changes
 
     unsigned long i = 1; // change to long long and fix mpf_class k(i) if long isn't big enough
     while (true) {
