@@ -11,7 +11,7 @@ int main(int argc, char* argv[]) {
     unsigned long long digits = stoull(argv[1]);
     auto start = chrono::steady_clock::now();
     mpf_set_default_prec(static_cast<unsigned long long>(digits * 3.322) + 300); // log_2(10) = 3.322, +300 for guard bits
-    mpf_class tolerance("1e-" + to_string(digits + 20));
+    mpf_class tolerance("1e-" + to_string(digits));
     mpf_class lower = 3.0;
     mpf_class upper = 2.0 * sqrt(mpf_class(3.0));
 

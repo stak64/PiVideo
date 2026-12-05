@@ -33,7 +33,7 @@ int main(int argc, char* argv[]) {
     auto start = chrono::steady_clock::now();
 
     mpf_set_default_prec(static_cast<unsigned long long>(digits * 3.322) + 300); // log_2(10) = 3.322, +300 for guard bits
-    mpf_class tolerance("1e-" + to_string(digits + 20));
+    mpf_class tolerance("1e-" + to_string(digits));
 
     mpf_class arctan_5 = arctan_reciprocal_leibniz(5, tolerance);
     mpf_class arctan_239 = arctan_reciprocal_leibniz(239, tolerance);
