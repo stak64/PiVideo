@@ -15,7 +15,6 @@ mpf_class arctan_reciprocal_leibniz(unsigned long denominator, const mpf_class t
     while (term > tolerance) {
         sum += term;
         mpf_class k(i);
-        unsigned long index = 0;
         term *= -(2 * k + 1);
         term /= (2 * k + 3) * denominator * denominator;
         i++;
