@@ -6,9 +6,9 @@ import subprocess
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.ticker import MaxNLocator, StrMethodFormatter
 from mpmath import mp
 
-# PiVideo contains the C++ files; Benchmark contains this script.
 HERE = Path(__file__).resolve().parent
 CODE = HERE.parent
 BIN = HERE / "bin"
@@ -16,7 +16,7 @@ GRAPHS = HERE / "graphs"
 BIN.mkdir(exist_ok=True)
 GRAPHS.mkdir(exist_ok=True)
 
-# Filename, graph label, sample-based input, initial input.
+# Filename, graph label, sample-based input, initial input
 ALGORITHMS = [
     ("archimedes", "Archimedes", False, 10),
     ("newton_no_recursion_0to1", "Newton (quarter circle)", False, 1),
@@ -37,8 +37,8 @@ ALGORITHMS = [
 REPEATS = 3
 TIME_LIMIT = 1.0
 TIMEOUT = 60
-GROWTH_FACTOR = 1.035  # More input sizes for smoother curves
-REFINE_STEPS = 20  # More measurements near the one-second limit
+GROWTH_FACTOR = 1.035
+REFINE_STEPS = 20
 MAX_DIGITS = 5_000_000
 MAX_SAMPLES = 2_000_000_000
 
@@ -59,14 +59,9 @@ def compile_cpp(name):
 
     print(f"Compiling {source.name} ...", flush=True)
 
-    try:
-        result = subprocess.run(
-            command, capture_output=True, text=True
-        )
-    except FileNotFoundError as error:
-        raise RuntimeError(
-            "g++ not found. Use the terminal where your C++ compiler works."
-        ) from error
+    result = subprocess.run(
+        command, capture_output=True, text=True
+    )
 
     if result.returncode:
         raise RuntimeError(
@@ -87,7 +82,7 @@ def run_cpp(name, amount, timeout=TIMEOUT):
 
     if result.returncode:
         raise RuntimeError(
-            f"{name}.exe failed at {amount}:\n{result.stderr[:2000]}"
+            f"{name}.exe failed at {amount}:\n{result.stderr}"
         )
 
     match = re.search(r"Seconds:\s*([\d.eE+-]+)", result.stderr)
@@ -109,7 +104,7 @@ def benchmark(name, samples, start):
         if amount not in measured:
             runs = []
 
-            # Repeat each measurement and use the median time.
+            # Repeat each measurement and use the median runtime.
             for _ in range(REPEATS):
                 result = run_cpp(name, amount)
 
@@ -129,7 +124,7 @@ def benchmark(name, samples, start):
     upper = None
     amount = start
 
-    # Test increasingly large inputs until one second is exceeded.
+    # Gradually increase the input until one second is exceeded.
     while amount <= maximum:
         seconds = test(amount)
 
@@ -145,7 +140,7 @@ def benchmark(name, samples, start):
         lower = amount
         amount = max(amount + 1, int(amount * GROWTH_FACTOR))
 
-    # Refine the one-second limit using binary search.
+    # Refine the one-second limit through binary search.
     if lower is not None and upper is not None:
         for _ in range(REFINE_STEPS):
             middle = (lower + upper) // 2
@@ -178,7 +173,7 @@ def matching_digits(value, reference):
 
 
 def make_frontier(measured, reference, monte_carlo=False):
-    # Sort measurements by runtime and track the best accuracy so far.
+    # Sort measurements by runtime and track the best accuracy.
     points = sorted(
         (seconds, matching_digits(output, reference))
         for seconds, output in measured.values()
@@ -193,17 +188,21 @@ def make_frontier(measured, reference, monte_carlo=False):
             best = digits
             curve.append((digits, seconds))
 
+    # Monte Carlo uses whole-digit thresholds.
     if monte_carlo and best:
-        # Plot every WHOLE-digit threshold using its earliest observed time.
-        # An output matching 5 digits also meets the 1-, 2-, 3-, and 4-digit targets.
         curve = [
-            (digit, min(seconds for seconds, count in points if count >= digit))
+            (
+                digit,
+                min(
+                    seconds
+                    for seconds, count in points
+                    if count >= digit
+                )
+            )
             for digit in range(1, best + 1)
         ]
 
-    # Keep the endpoint at the one-second budget; the dense search makes
-    # this extension tiny for methods that gain digits continuously.
-    # This endpoint is not an additional timed measurement.
+    # Extend to the one-second budget without claiming extra digits.
     if curve:
         curve.append((best, TIME_LIMIT))
 
@@ -211,20 +210,21 @@ def make_frontier(measured, reference, monte_carlo=False):
 
 
 def save_graph(curves, number, filename):
-    # 1920 x 1080 image for YouTube.
     fig, ax = plt.subplots(figsize=(16, 9), dpi=120)
 
     fig.patch.set_facecolor("white")
     ax.set_facecolor("white")
 
-    # Leave room on the right for the legend and results table.
+    # Reserve enough space for the larger legend and table.
     fig.subplots_adjust(
-        left=0.09, right=0.70, bottom=0.13, top=0.95
+        left=0.105,
+        right=0.575,
+        bottom=0.145,
+        top=0.94
     )
 
     max_digits = 5
 
-    # Each new graph retains every previous algorithm.
     for i, (label, curve, best) in enumerate(curves):
         if not curve:
             continue
@@ -234,7 +234,7 @@ def save_graph(curves, number, filename):
 
         style = dict(
             color=COLORS[i % len(COLORS)],
-            linewidth=4.5 if i == len(curves) - 1 else 3.5,
+            linewidth=5.5 if i == len(curves) - 1 else 4.5,
             alpha=1 if i == len(curves) - 1 else 0.90,
             label=label,
         )
@@ -244,88 +244,123 @@ def save_graph(curves, number, filename):
         else:
             ax.plot(x, y, **style)
 
-    # Axes start at (1, 0.00) and end at y = 1.00.
+    # Axis limits and tick marks.
     ax.set_xlim(1, max(5, max_digits * 1.05))
+    ax.set_ylim(0, 1.00)
 
-    # Show only integer digit counts on the small Monte Carlo graphs.
     if max_digits <= 12:
         ax.set_xticks(range(1, max(5, max_digits) + 1))
     else:
+        ax.xaxis.set_major_locator(
+            MaxNLocator(nbins=4, integer=True)
+        )
+
         other_ticks = [
             t for t in ax.get_xticks()
             if 1 < t <= ax.get_xlim()[1]
         ]
+
         ax.set_xticks([1] + other_ticks)
 
-    ax.set_ylim(0, 1.00)
-    ax.set_xlabel(
-        "Correct digits of pi", fontsize=18, labelpad=12
-    )
-    ax.set_ylabel(
-        "Time (sec)", fontsize=18, labelpad=12
+    ax.xaxis.set_major_formatter(
+        StrMethodFormatter("{x:,.0f}")
     )
 
     y_ticks = [0, 0.2, 0.4, 0.6, 0.8, 1.0]
     ax.set_yticks(y_ticks)
     ax.set_yticklabels([f"{t:.2f}" for t in y_ticks])
 
-    ax.tick_params(labelsize=13)
-    ax.ticklabel_format(style="plain", axis="x")
-    ax.grid(alpha=0.17)
+    # Axis styling.
+    ax.set_xlabel(
+        "Correct digits of pi",
+        fontsize=30,
+        labelpad=14
+    )
 
+    ax.set_ylabel(
+        "Time (sec)",
+        fontsize=30,
+        labelpad=12
+    )
+
+    ax.tick_params(
+        labelsize=23,
+        width=2.2,
+        length=7,
+        pad=7
+    )
+
+    ax.grid(
+        color="#B7BDC5",
+        linewidth=1.1,
+        alpha=0.60
+    )
+
+    ax.set_axisbelow(True)
+
+    ax.spines["left"].set_linewidth(2.5)
+    ax.spines["bottom"].set_linewidth(2.5)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
 
-    # Place the legend in the right-hand column.
+    # Legend.
     handles, labels = ax.get_legend_handles_labels()
 
     legend = fig.legend(
-        handles, labels,
+        handles,
+        labels,
         loc="upper left",
-        bbox_to_anchor=(0.725, 0.96),
-        fontsize=10.5,
+        bbox_to_anchor=(0.61, 0.965),
+        fontsize=18,
         frameon=False,
-        labelspacing=0.4,
-        handlelength=2.5,
+        borderaxespad=0,
+        labelspacing=0.12,
+        handlelength=1.6,
+        handletextpad=0.5
     )
 
-    # Find the bottom of the legend so the table fits beneath it.
     fig.canvas.draw()
 
     bottom_of_legend = legend.get_window_extent(
         renderer=fig.canvas.get_renderer()
     ).transformed(fig.transFigure.inverted()).y0
 
-    # The table gains one row with each new algorithm.
+    # Results table below the legend.
     rows = [["Method", "Digits"]] + [
         [label, f"{best:,}"]
         for label, _, best in curves
     ]
 
-    table_height = 0.027 * len(rows)
-    table_top = bottom_of_legend - 0.04
+    table_top = bottom_of_legend - 0.022
+
+    table_height = min(
+        0.036 * len(rows),
+        table_top - 0.035
+    )
 
     table_ax = fig.add_axes([
-        0.74,
+        0.61,
         table_top - table_height,
-        0.245,
+        0.38,
         table_height
     ])
+
     table_ax.axis("off")
 
     table = table_ax.table(
         cellText=rows,
-        colWidths=[0.76, 0.24],
+        colWidths=[0.74, 0.26],
         cellLoc="left",
-        bbox=[0, 0, 1, 1],
+        bbox=[0, 0, 1, 1]
     )
 
     table.auto_set_font_size(False)
-    table.set_fontsize(9.5)
+    table.set_fontsize(18)
 
     for (r, c), cell in table.get_celld().items():
         cell.set_edgecolor("#E3E7EC")
-        cell.set_linewidth(0.6)
+        cell.set_linewidth(1.0)
+        cell.PAD = 0.025
 
         if r == 0:
             cell.set_facecolor("#EAF0F6")
@@ -338,7 +373,6 @@ def save_graph(curves, number, filename):
             "right" if c == 1 else "left"
         )
 
-        # Emphasize the header and newest algorithm.
         if r == 0 or r == len(rows) - 1:
             cell.get_text().set_weight("bold")
 
@@ -346,6 +380,7 @@ def save_graph(curves, number, filename):
         GRAPHS / f"graph_{number:02d}_{filename}.png",
         dpi=120
     )
+
     plt.close(fig)
 
 
@@ -354,24 +389,25 @@ def main():
     print(f"Executables: {BIN}")
     print(f"Graphs: {GRAPHS}\n")
 
-    available = [
-        item for item in ALGORITHMS
-        if (CODE / f"{item[0]}.cpp").exists()
+    # Prevent missing implementations from changing graph numbering.
+    missing = [
+        f"{name}.cpp"
+        for name, _, _, _ in ALGORITHMS
+        if not (CODE / f"{name}.cpp").exists()
     ]
 
-    if not available:
+    if missing:
         raise FileNotFoundError(
-            f"No listed .cpp files found in {CODE}"
+            "Missing C++ files: " + ", ".join(missing)
         )
 
-    # Step 1: Compile every available C++ implementation.
-    for name, _, _, _ in available:
+    for name, _, _, _ in ALGORITHMS:
         compile_cpp(name)
 
-    # Step 2: Benchmark each implementation.
+    # Benchmark every implementation.
     results = []
 
-    for name, label, samples, start in available:
+    for name, label, samples, start in ALGORITHMS:
         print(f"\nBenchmarking {label} ...", flush=True)
 
         measured = benchmark(name, samples, start)
@@ -383,7 +419,7 @@ def main():
 
         results.append((name, label, measured))
 
-    # Step 3: Compute enough reference digits for every result.
+    # Compute reference digits for verification.
     longest = max(
         len(value.partition(".")[2])
         for _, _, records in results
@@ -398,12 +434,19 @@ def main():
     mp.dps = longest + 50
     reference = str(mp.pi)
 
-    # Step 4: Save one cumulative graph per implementation.
+    # Generate cumulative graphs in the specified order.
     curves = []
 
-    for number, (name, label, records) in enumerate(results, start=1):
+    for number, (name, label, records) in enumerate(
+        results, start=1
+    ):
         curve, best = make_frontier(
-            records, reference, name in ("monte_carlo", "monte_carlo_stratified_sample")
+            records,
+            reference,
+            name in (
+                "monte_carlo",
+                "monte_carlo_stratified_sample"
+            )
         )
 
         curves.append((label, curve, best))
