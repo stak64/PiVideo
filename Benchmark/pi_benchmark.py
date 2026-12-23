@@ -18,8 +18,6 @@ GRAPHS.mkdir(exist_ok=True)
 
 # Filename, graph label, sample-based input, initial input.
 ALGORITHMS = [
-    ("monte_carlo", "Monte Carlo", True, 1000),
-    ("monte_carlo_stratified_sample", "Stratified Monte Carlo", True, 1000),
     ("archimedes", "Archimedes", False, 10),
     ("newton_no_recursion_0to1", "Newton (quarter circle)", False, 1),
     ("newton_no_recursion", "Newton (direct terms)", False, 10),
@@ -28,8 +26,10 @@ ALGORITHMS = [
     ("euler", "Euler", False, 10),
     ("machin", "Machin", False, 10),
     ("euler_machin", "Euler + Machin", False, 10),
-    ("gauss_legendre", "Gauss-Legendre", False, 10),
+    ("monte_carlo", "Monte Carlo", True, 1000),
+    ("monte_carlo_stratified_sample", "Stratified Monte Carlo", True, 1000),
     ("ramanujan", "Ramanujan", False, 10),
+    ("gauss_legendre", "Gauss-Legendre", False, 10),
     ("chudnovsky", "Chudnovsky", False, 10),
     ("chudnovsky_binary_splitting", "Chudnovsky + binary splitting", False, 10),
 ]
